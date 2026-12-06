@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Auth\JwtService;
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -10,6 +11,13 @@ use Tests\TestCase;
 class MediaEndpointTest extends TestCase
 {
     use RefreshDatabase;
+
+    private function creatorToken(): string
+    {
+        return app(JwtService::class)->issue(
+            User::factory()->create(['role' => 'creator'])
+        );
+    }
 
     public function test_index_returns_paginated_media(): void
     {
@@ -58,7 +66,7 @@ class MediaEndpointTest extends TestCase
             'total_episodes' => 87,
         ];
 
-        $this->postJson('/api/media', $payload)
+        $this->withToken($this->creatorToken())->postJson('/api/media', $payload)
             ->assertCreated()
             ->assertJsonPath('data.title', 'Attack on Titan');
 
@@ -67,7 +75,7 @@ class MediaEndpointTest extends TestCase
 
     public function test_store_requires_title(): void
     {
-        $this->postJson('/api/media', [
+        $this->withToken($this->creatorToken())->postJson('/api/media', [
             'type' => 'anime',
             'genre' => 'Action',
         ])
@@ -79,7 +87,7 @@ class MediaEndpointTest extends TestCase
     {
         Media::factory()->create(['title' => 'Naruto']);
 
-        $this->postJson('/api/media', [
+        $this->withToken($this->creatorToken())->postJson('/api/media', [
             'title' => 'Naruto',
             'type' => 'anime',
             'genre' => 'Action',
@@ -92,7 +100,7 @@ class MediaEndpointTest extends TestCase
     {
         $media = Media::factory()->create(['title' => 'Naruto']);
 
-        $this->patchJson("/api/media/{$media->id}", ['title' => 'Naruto Shippuden'])
+        $this->withToken($this->creatorToken())->patchJson("/api/media/{$media->id}", ['title' => 'Naruto Shippuden'])
             ->assertOk()
             ->assertJsonPath('data.title', 'Naruto Shippuden');
     }
@@ -101,7 +109,7 @@ class MediaEndpointTest extends TestCase
     {
         $media = Media::factory()->create();
 
-        $this->deleteJson("/api/media/{$media->id}")->assertNoContent();
+        $this->withToken($this->creatorToken())->deleteJson("/api/media/{$media->id}")->assertNoContent();
 
         $this->assertDatabaseMissing('media', ['id' => $media->id]);
     }

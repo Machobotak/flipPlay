@@ -27,6 +27,12 @@ class DatabaseSeeder extends Seeder
             'email' => 'ayub@flipplay.test',
         ]);
 
+        User::factory()->create([
+            'name' => 'Creator Studio',
+            'email' => 'creator@flipplay.test',
+            'role' => 'creator',
+        ]);
+
         $this->call(MediaSeeder::class);
     }
 }

@@ -10,6 +10,7 @@ use App\Models\Media;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 
 class MediaController extends Controller
 {
@@ -44,9 +45,24 @@ class MediaController extends Controller
      */
     public function store(StoreMediaRequest $request): MediaResource
     {
-        $media = Media::create($request->validated());
+        $data = $request->validated();
+        $data['thumbnail'] = $this->storeThumbnail($request);
+
+        $media = Media::create($data);
 
         return new MediaResource($media);
+    }
+
+    /**
+     * Store the uploaded thumbnail on the public disk, if present.
+     */
+    private function storeThumbnail(Request $request): ?string
+    {
+        if (! $request->hasFile('thumbnail')) {
+            return null;
+        }
+
+        return $request->file('thumbnail')->store('media', 'public');
     }
 
     /**
@@ -62,7 +78,17 @@ class MediaController extends Controller
      */
     public function update(UpdateMediaRequest $request, Media $media): MediaResource
     {
-        $media->update($request->validated());
+        $data = $request->validated();
+
+        if ($request->hasFile('thumbnail')) {
+            if ($media->thumbnail) {
+                Storage::disk('public')->delete($media->thumbnail);
+            }
+
+            $data['thumbnail'] = $this->storeThumbnail($request);
+        }
+
+        $media->update($data);
 
         return new MediaResource($media);
     }
@@ -72,6 +98,10 @@ class MediaController extends Controller
      */
     public function destroy(Media $media): Response
     {
+        if ($media->thumbnail) {
+            Storage::disk('public')->delete($media->thumbnail);
+        }
+
         $media->delete();
 
         return response()->noContent();

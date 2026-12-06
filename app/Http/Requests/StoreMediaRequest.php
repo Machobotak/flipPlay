@@ -30,6 +30,7 @@ class StoreMediaRequest extends FormRequest
             'studio' => ['nullable', 'string', 'max:255'],
             'total_episodes' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'synopsis' => ['nullable', 'string'],
+            'thumbnail' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ];
     }
 

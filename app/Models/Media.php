@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-#[Fillable(['title', 'type', 'genre', 'studio', 'total_episodes', 'synopsis'])]
+#[Fillable(['title', 'type', 'genre', 'studio', 'total_episodes', 'synopsis', 'thumbnail'])]
 class Media extends Model
 {
     /** @use HasFactory<MediaFactory> */

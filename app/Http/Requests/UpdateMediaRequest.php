@@ -36,6 +36,7 @@ class UpdateMediaRequest extends FormRequest
             'studio' => ['sometimes', 'nullable', 'string', 'max:255'],
             'total_episodes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10000'],
             'synopsis' => ['sometimes', 'nullable', 'string'],
+            'thumbnail' => ['sometimes', 'nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ];
     }
 

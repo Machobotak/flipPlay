@@ -8,6 +8,7 @@ use App\Http\Resources\MediaResource;
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -28,6 +29,8 @@ class UserCollectionController extends Controller
      */
     public function store(StoreUserCollectionRequest $request, User $user): JsonResponse
     {
+        $this->ensureOwnsCollection($request, $user);
+
         $media = Media::findOrFail($request->validated('media_id'));
 
         if ($user->media()->whereKey($media->id)->exists()) {
@@ -46,8 +49,10 @@ class UserCollectionController extends Controller
     /**
      * Remove a media from the user's collection.
      */
-    public function destroy(User $user, Media $media): JsonResponse
+    public function destroy(Request $request, User $user, Media $media): JsonResponse
     {
+        $this->ensureOwnsCollection($request, $user);
+
         $detached = $user->media()->detach($media->id);
 
         if ($detached === 0) {
@@ -59,5 +64,13 @@ class UserCollectionController extends Controller
         return response()->json([
             'message' => 'Media berhasil dihapus dari koleksi pengguna.',
         ]);
+    }
+
+    /**
+     * Reject requests that target another user's collection.
+     */
+    private function ensureOwnsCollection(Request $request, User $user): void
+    {
+        abort_unless($request->user()?->is($user) === true, Response::HTTP_FORBIDDEN, 'Anda hanya dapat mengubah koleksi milik sendiri.');
     }
 }

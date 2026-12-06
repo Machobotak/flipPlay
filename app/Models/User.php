@@ -19,6 +19,15 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
+     * Attributes defaulted in memory so a freshly created user exposes its role.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'role' => 'user',
+    ];
+
+    /**
      * The media collection owned by this user.
      */
     public function media(): BelongsToMany
