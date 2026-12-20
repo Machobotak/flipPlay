@@ -1,66 +1,71 @@
-/** Alur data katalog: muat media, buka detail, dan ubah koleksi. */
+/** Alur data katalog: muat media per halaman dengan filter server-side. */
 
-import * as collectionApi from '../api/collection.js';
 import * as mediaApi from '../api/media.js';
-import { el, showError } from '../lib/dom.js';
-import { on, setMedia, state } from '../lib/store.js';
-import { setLoading } from '../views/catalog.js';
-import { renderDetail } from '../views/detail.js';
-import { hideModal, openAuthModal } from '../views/modal.js';
-import { showToast } from '../views/toast.js';
+import { readFilterFromUrl, writeFilterToUrl } from '../lib/navigation.js';
+import { on, setFilter, setGenres, setMedia, state } from '../lib/store.js';
+import { renderCatalog, renderCatalogTotal, scrollToCatalog, setCatalogError, setLoading } from '../views/catalog.js';
+import { hideDeckIfEmpty, renderDeck } from '../views/deck.js';
+import { renderPagination } from '../views/pagination.js';
 
-async function loadMedia() {
+/** Buang respons lama bila filter diubah sebelum request sebelumnya selesai. */
+let loadSequence = 0;
+
+/** Meta paginasi terakhir yang berhasil dimuat. */
+let currentMeta = null;
+
+export async function loadCatalog() {
+    const sequence = ++loadSequence;
+
+    setCatalogError(null);
     setLoading(true);
-    el('error-message').classList.add('hidden');
+    writeFilterToUrl(state.filter);
 
     try {
-        setMedia(await mediaApi.listMedia());
+        const [{ data, meta }, genres] = await Promise.all([
+            mediaApi.listMediaPage(state.filter),
+            state.genres.length === 0 ? mediaApi.listGenres() : Promise.resolve(state.genres),
+        ]);
+
+        if (sequence !== loadSequence) return;
+
+        currentMeta = meta;
+        setGenres(genres);
+        setMedia(data);
+        renderCatalogTotal(meta.total);
+        renderPagination('catalog', meta);
     } catch (error) {
-        showError('error-message', error.message);
+        if (sequence !== loadSequence) return;
+        setCatalogError(error.message);
+
+        // Daftar lama masih tampil: kembalikan nomor halaman dan tombolnya.
+        if (currentMeta) {
+            setFilter({ page: currentMeta.current_page });
+            renderPagination('catalog', currentMeta);
+        }
     } finally {
-        setLoading(false);
+        if (sequence === loadSequence) {
+            setLoading(false);
+            hideDeckIfEmpty();
+        }
     }
 }
 
-async function openDetail(id) {
-    try {
-        const media = await mediaApi.getMedia(id);
-
-        renderDetail(media, {
-            onAdd: addToCollection,
-            onRemove: removeFromCollection,
-            onLoginRequired: () => {
-                hideModal('detail-modal');
-                openAuthModal('login');
-            },
-        });
-    } catch (error) {
-        showToast(error.message, 'error');
-    }
+function changePage(step) {
+    setFilter({ page: state.filter.page + step });
+    scrollToCatalog();
+    return loadCatalog();
 }
 
-async function addToCollection(mediaId) {
-    try {
-        await collectionApi.addToCollection(state.user.id, mediaId);
-        showToast('Media ditambahkan ke koleksi.', 'success');
-        await openDetail(mediaId);
-    } catch (error) {
-        showToast(error.message, 'error');
-    }
-}
-
-async function removeFromCollection(mediaId) {
-    try {
-        await collectionApi.removeFromCollection(state.user.id, mediaId);
-        showToast('Media dihapus dari koleksi.', 'success');
-        await openDetail(mediaId);
-    } catch (error) {
-        showToast(error.message, 'error');
-    }
+/** Filter awal dibaca dari URL, misalnya `/?type=anime` dari navbar halaman lain. */
+export function restoreCatalogFilter() {
+    setFilter(readFilterFromUrl());
 }
 
 export function bindCatalogData() {
-    on('detail:open', openDetail);
+    on('media:changed', renderCatalog);
+    on('media:changed', renderDeck);
 
-    return loadMedia();
+    // Setiap perubahan filter memuat ulang dari API, bukan menyaring data yang sudah ada.
+    on('catalog:reload', loadCatalog);
+    on('catalog:page', changePage);
 }

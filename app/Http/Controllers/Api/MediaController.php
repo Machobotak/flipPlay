@@ -7,6 +7,7 @@ use App\Http\Requests\StoreMediaRequest;
 use App\Http\Requests\UpdateMediaRequest;
 use App\Http\Resources\MediaResource;
 use App\Models\Media;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -38,6 +39,21 @@ class MediaController extends Controller
             ->withQueryString();
 
         return MediaResource::collection($media);
+    }
+
+    /**
+     * List the distinct genres available in the catalog.
+     */
+    public function genres(): JsonResponse
+    {
+        $genres = Media::query()
+            ->select('genre')
+            ->whereNotNull('genre')
+            ->distinct()
+            ->orderBy('genre')
+            ->pluck('genre');
+
+        return response()->json(['data' => $genres]);
     }
 
     /**

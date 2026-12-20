@@ -1,0 +1,314 @@
+{
+  "info": {
+    "_postman_id": "6f1e4d10-3c4c-4b9e-9d6a-flipplay-demo",
+    "name": "FlipPlay API",
+    "description": "Collection pengujian endpoint FlipPlay.\n\n1. Jalankan **Auth > Login (creator)** atau **Login (user)**; test script menyimpan `token` dan `user_id` ke collection variable.\n2. Jalankan request lain; folder memakai Bearer token yang tersimpan.\n\nVariabel: `base_url` (default http://localhost:8000/api), `media_id`, `token`, `user_id`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000/api" },
+    { "key": "token", "value": "" },
+    { "key": "user_id", "value": "" },
+    { "key": "media_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('token', body.token);",
+                  "  pm.collectionVariables.set('user_id', body.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi\",\n  \"email\": \"budi@flipplay.test\",\n  \"password\": \"secret123\",\n  \"password_confirmation\": \"secret123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/auth/register", "host": ["{{base_url}}"], "path": ["auth", "register"] },
+            "description": "Registrasi user baru (role user). 201 → token disimpan otomatis."
+          },
+          "response": []
+        },
+        {
+          "name": "Login (user)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('token', body.token);",
+                  "  pm.collectionVariables.set('user_id', body.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ayub@flipplay.test\",\n  \"password\": \"password\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "description": "Login akun demo role user: ayub@flipplay.test / password."
+          },
+          "response": []
+        },
+        {
+          "name": "Login (creator)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('token', body.token);",
+                  "  pm.collectionVariables.set('user_id', body.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"creator@flipplay.test\",\n  \"password\": \"password\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "description": "Login akun demo role creator: creator@flipplay.test / password. Jalankan ini sebelum request Creator Studio."
+          },
+          "response": []
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] },
+            "description": "Profil user sesuai token. 401 bila token tidak valid/kedaluwarsa."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/auth/logout", "host": ["{{base_url}}"], "path": ["auth", "logout"] },
+            "description": "Revoke token aktif. Setelah ini request terproteksi membalas 401."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Media (publik)",
+      "item": [
+        {
+          "name": "List media (filter)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/media?per_page=10&type=anime",
+              "host": ["{{base_url}}"],
+              "path": ["media"],
+              "query": [
+                { "key": "per_page", "value": "10" },
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "type", "value": "anime" },
+                { "key": "genre", "value": "Action", "disabled": true }
+              ]
+            },
+            "description": "Daftar media terpaginasi. Filter: search, type, genre, per_page, page."
+          },
+          "response": []
+        },
+        {
+          "name": "Genres",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/media/genres", "host": ["{{base_url}}"], "path": ["media", "genres"] },
+            "description": "Genre unik untuk pill filter."
+          },
+          "response": []
+        },
+        {
+          "name": "Show media",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/media/{{media_id}}", "host": ["{{base_url}}"], "path": ["media", "{{media_id}}"] },
+            "description": "Detail media + users pemilik koleksi (thumbnail_url siap dipakai)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Creator Studio",
+      "description": "Butuh token role creator (Auth > Login (creator)) dan data media terbaru dari katalog.",
+      "item": [
+        {
+          "name": "Create media (FormData + thumbnail)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Jujutsu Kaisen", "type": "text" },
+                { "key": "type", "value": "anime", "type": "text" },
+                { "key": "genre", "value": "Action", "type": "text" },
+                { "key": "studio", "value": "MAPPA", "type": "text" },
+                { "key": "total_episodes", "value": "47", "type": "text" },
+                { "key": "synopsis", "value": "Perjuangan Yuji Itadori melawan kutukan.", "type": "text" },
+                { "key": "thumbnail", "type": "file", "src": [] }
+              ]
+            },
+            "url": { "raw": "{{base_url}}/media", "host": ["{{base_url}}"], "path": ["media"] },
+            "description": "Tambah media via multipart. Pilih file pada field thumbnail (maks 2MB). 403 bila token bukan creator."
+          },
+          "response": []
+        },
+        {
+          "name": "Update media",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Jujutsu Kaisen Season 2\",\n  \"genre\": \"Action\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/media/{{media_id}}", "host": ["{{base_url}}"], "path": ["media", "{{media_id}}"] },
+            "description": "Ubah media (JSON). Update dengan file thumbnail: POST /media/{id} + field _method=PUT (multipart)."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete media",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/media/{{media_id}}", "host": ["{{base_url}}"], "path": ["media", "{{media_id}}"] },
+            "description": "Hapus media + file thumbnail. 204 tanpa body."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Koleksi",
+      "item": [
+        {
+          "name": "Koleksi user (publik)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}/collection",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{user_id}}", "collection"]
+            },
+            "description": "Koleksi media milik user. 10 per halaman."
+          },
+          "response": []
+        },
+        {
+          "name": "Tambah ke koleksi",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": {{media_id}}\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}/collection",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{user_id}}", "collection"]
+            },
+            "description": "Hanya pemilik token. 201 sukses, 409 duplikat, 403 bukan pemilik, 422 media_id tidak ada."
+          },
+          "response": []
+        },
+        {
+          "name": "Hapus dari koleksi",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}/collection/{{media_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{user_id}}", "collection", "{{media_id}}"]
+            },
+            "description": "200 bila terhapus, 404 bila tidak ada di koleksi, 403 bukan pemilik."
+          },
+          "response": []
+        },
+        {
+          "name": "Users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+            "description": "Daftar user beserta media_count."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

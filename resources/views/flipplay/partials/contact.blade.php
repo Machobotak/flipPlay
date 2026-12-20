@@ -1,26 +1,28 @@
         <!-- Contact -->
-        <section id="contact" class="bg-neutral-900 px-6 py-16 md:px-8">
-            <div class="mx-auto max-w-3xl">
-                <div class="mb-10 text-center">
-                    <h2 class="text-3xl font-bold">Contact Us</h2>
-                    <p class="mt-2 text-neutral-400">Punya pertanyaan atau masukan? Kirimkan pesan kepada kami.</p>
+        <section id="contact" class="scroll-mt-16 border-t border-white/10 py-16">
+            <div class="container-page grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+                <div>
+                    <h2 class="text-2xl font-bold tracking-tight md:text-3xl">Hubungi kami</h2>
+                    <p class="mt-3 max-w-[40ch] leading-relaxed text-neutral-300">Punya pertanyaan, masukan, atau judul yang ingin ditambahkan? Tulis di sini.</p>
                 </div>
 
-                <form id="contact-form" class="space-y-6">
+                <form id="contact-form" class="grid gap-5 sm:grid-cols-2">
                     <div>
-                        <label for="name" class="mb-2 block font-medium">Nama</label>
-                        <input id="name" name="name" type="text" placeholder="Masukkan nama Anda" class="w-full rounded border border-neutral-700 bg-neutral-950 px-4 py-3 text-white placeholder-neutral-500 transition focus:border-white focus:outline-none">
+                        <label for="name" class="field-label">Nama</label>
+                        <input id="name" name="name" type="text" required autocomplete="name" class="field">
                     </div>
                     <div>
-                        <label for="email" class="mb-2 block font-medium">Email</label>
-                        <input id="email" name="email" type="email" placeholder="nama@email.com" class="w-full rounded border border-neutral-700 bg-neutral-950 px-4 py-3 text-white placeholder-neutral-500 transition focus:border-white focus:outline-none">
+                        <label for="email" class="field-label">Email</label>
+                        <input id="email" name="email" type="email" required autocomplete="email" placeholder="nama@email.com" class="field">
                     </div>
-                    <div>
-                        <label for="message" class="mb-2 block font-medium">Pesan</label>
-                        <textarea id="message" name="message" rows="5" placeholder="Tuliskan pesan Anda..." class="w-full resize-none rounded border border-neutral-700 bg-neutral-950 px-4 py-3 text-white placeholder-neutral-500 transition focus:border-white focus:outline-none"></textarea>
+                    <div class="sm:col-span-2">
+                        <label for="message" class="field-label">Pesan</label>
+                        <textarea id="message" name="message" rows="4" required class="field resize-y"></textarea>
                     </div>
-                    <button type="submit" class="w-full rounded bg-white py-3 font-medium text-black transition hover:bg-neutral-200">Kirim Pesan</button>
-                    <p id="contact-feedback" class="hidden text-center text-sm text-emerald-400"></p>
+                    <div class="flex flex-wrap items-center gap-4 sm:col-span-2">
+                        <button type="submit" class="btn btn-secondary px-6">Kirim pesan</button>
+                        <p id="contact-feedback" role="status" class="hidden text-sm text-emerald-400"></p>
+                    </div>
                 </form>
             </div>
         </section>

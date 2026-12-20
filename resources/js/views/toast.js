@@ -3,9 +3,9 @@
 import { el } from '../lib/dom.js';
 
 const COLORS = {
-    success: 'bg-emerald-600 text-white',
-    error: 'bg-red-600 text-white',
-    info: 'bg-neutral-800 text-white',
+    success: 'bg-emerald-700',
+    error: 'bg-red-700',
+    info: 'bg-neutral-700',
 };
 
 let timer = null;
@@ -14,11 +14,14 @@ export function showToast(message, kind = 'info') {
     const toast = el('toast');
     if (!toast) return;
 
+    toast.classList.remove(...Object.values(COLORS));
+    toast.classList.add(COLORS[kind] || COLORS.info);
+
+    // Dibuka ulang agar berada di atas dialog yang terbuka belakangan.
+    toast.hidePopover();
+    toast.showPopover();
     toast.textContent = message;
-    toast.className = 'fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 rounded-full px-5 py-2.5 text-sm font-medium shadow-lg';
-    toast.className += ' ' + (COLORS[kind] || COLORS.info);
-    toast.classList.remove('hidden');
 
     clearTimeout(timer);
-    timer = setTimeout(() => toast.classList.add('hidden'), 3000);
+    timer = setTimeout(() => toast.hidePopover(), 4000);
 }

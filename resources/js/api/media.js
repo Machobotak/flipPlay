@@ -3,8 +3,29 @@
 import { PAGE_SIZE } from '../lib/config.js';
 import { api } from '../lib/http.js';
 
-export async function listMedia() {
-    const payload = await api(`/media?per_page=${PAGE_SIZE}`);
+/**
+ * Satu halaman media dengan filter server-side, lengkap dengan meta paginasi.
+ *
+ * @param {{search?: string, type?: string|null, genre?: string|null, page?: number, perPage?: number}} filter
+ * @returns {Promise<{data: object[], meta: {current_page: number, last_page: number, total: number}}>}
+ */
+export function listMediaPage({ search = '', type = null, genre = null, page = 1, perPage = PAGE_SIZE } = {}) {
+    const params = new URLSearchParams({ per_page: perPage, page });
+
+    if (search) params.set('search', search);
+    if (type) params.set('type', type);
+    if (genre) params.set('genre', genre);
+
+    return api(`/media?${params.toString()}`);
+}
+
+export async function listMedia(filter) {
+    const payload = await listMediaPage(filter);
+    return payload.data;
+}
+
+export async function listGenres() {
+    const payload = await api('/media/genres');
     return payload.data;
 }
 

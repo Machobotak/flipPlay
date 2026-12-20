@@ -1,55 +1,27 @@
-/** Kontrol modal login, register, dan detail: buka, tutup, dan pemicunya. */
+/** Buka dan tutup <dialog>; fokus dan tombol Esc ditangani browser. */
 
 import { el } from '../lib/dom.js';
 
-export const MODALS = ['login-modal', 'register-modal', 'detail-modal'];
+export const DETAIL_MODAL = 'detail-modal';
 
 export function showModal(id) {
     const modal = el(id);
-    if (!modal) return;
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
+    if (modal && !modal.open) modal.showModal();
 }
 
 export function hideModal(id) {
-    const modal = el(id);
-    if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
+    el(id)?.close();
 }
 
-export function hideAllModals() {
-    MODALS.forEach(hideModal);
-}
-
-export function openAuthModal(name) {
-    hideAllModals();
-    showModal(name === 'register' ? 'register-modal' : 'login-modal');
-}
-
-/** Semua pemicu dan penutup modal didaftarkan di sini. */
+/** Penutup modal detail: tombol silang dan klik di luar kotak. */
 export function bindModalDismiss() {
-    el('open-login').addEventListener('click', () => openAuthModal('login'));
-    el('open-register').addEventListener('click', () => openAuthModal('register'));
+    const modal = el(DETAIL_MODAL);
+    if (!modal) return;
 
-    document.querySelectorAll('[data-open]').forEach((button) => {
-        button.addEventListener('click', () => openAuthModal(button.dataset.open));
-    });
+    el('detail-close').addEventListener('click', () => hideModal(DETAIL_MODAL));
 
-    el('detail-close').addEventListener('click', () => hideModal('detail-modal'));
-
-    document.querySelectorAll('[data-close-modal]').forEach((button) => {
-        button.addEventListener('click', hideAllModals);
-    });
-
-    MODALS.forEach((id) => {
-        const modal = el(id);
-        modal.addEventListener('click', (event) => {
-            if (event.target === modal) hideModal(id);
-        });
-    });
-
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') hideAllModals();
+    // Isi dialog memenuhi seluruh kotak, jadi target berupa dialog berarti latar belakang.
+    modal.addEventListener('click', (event) => {
+        if (event.target === modal) hideModal(DETAIL_MODAL);
     });
 }

@@ -13,6 +13,7 @@ Route::prefix('auth')->group(function () {
 });
 
 Route::get('media', [MediaController::class, 'index'])->name('media.index');
+Route::get('media/genres', [MediaController::class, 'genres'])->name('media.genres');
 Route::get('media/{media}', [MediaController::class, 'show'])->name('media.show');
 
 Route::apiResource('users', UserController::class)->only(['index', 'show']);

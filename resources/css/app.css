@@ -7,3 +7,140 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+@layer base {
+    html {
+        color-scheme: dark;
+        background-color: var(--color-neutral-950);
+        word-spacing: 0.08em;
+        scrollbar-gutter: stable;
+    }
+
+    /* Halaman di belakang dialog tidak ikut tergulir. */
+    html:has(dialog[open]) {
+        overflow: hidden;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+        word-spacing: inherit;
+    }
+
+    button:not(:disabled),
+    select:not(:disabled) {
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-orange-400);
+        outline-offset: 2px;
+    }
+
+    /* Edge punya ikon mata sendiri; form sudah menyediakan tombol "Lihat". */
+    ::-ms-reveal {
+        display: none;
+    }
+
+    h1,
+    h2,
+    h3 {
+        text-wrap: balance;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto !important;
+        }
+
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+@layer components {
+    /* Lebar dan tepi yang sama untuk navbar, isi halaman, dan footer. */
+    .container-page {
+        @apply mx-auto w-full max-w-7xl px-5 md:px-8;
+    }
+
+    .btn {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .btn-primary {
+        @apply bg-orange-500 text-neutral-950 hover:bg-orange-400;
+    }
+
+    .btn-secondary {
+        @apply bg-white/10 text-white hover:bg-white/20;
+    }
+
+    .btn-danger {
+        @apply bg-red-600 text-white hover:bg-red-700;
+    }
+
+    .btn-quiet-danger {
+        @apply text-red-400 hover:bg-red-500/15;
+    }
+
+    .field {
+        @apply block min-h-11 w-full rounded-lg border border-neutral-600 bg-neutral-950 px-3.5 py-2.5 text-base text-white placeholder-neutral-400 transition-colors hover:border-neutral-500 focus:border-orange-400 focus:outline-2 focus:-outline-offset-1 focus:outline-orange-400 aria-invalid:border-red-400 sm:text-sm;
+    }
+
+    .field-label {
+        @apply mb-1.5 block text-sm font-medium;
+    }
+
+    .field-error {
+        @apply mt-1.5 text-sm text-red-400;
+    }
+
+    .alert-error {
+        @apply rounded-lg bg-red-500/15 px-4 py-3 text-sm text-red-300;
+    }
+
+    .dialog {
+        @apply m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-2xl bg-neutral-900 text-white shadow-2xl ring-1 ring-white/10 backdrop:bg-black/75;
+    }
+
+    .dialog[open] {
+        animation: dialog-in 0.2s ease-out;
+    }
+
+    .nav-link {
+        @apply rounded-md text-sm font-medium text-neutral-300 transition-colors hover:text-white aria-[current]:text-orange-400;
+    }
+
+    .skeleton {
+        @apply animate-pulse rounded-lg bg-neutral-800;
+    }
+
+    /* Kartu poster di hero: dua sisi, dibalik dengan memutar .flip-inner. */
+    .flip-inner {
+        transform-style: preserve-3d;
+        transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
+    }
+
+    .flip-face {
+        @apply absolute inset-0 h-full w-full rounded-xl bg-neutral-800 object-cover;
+        backface-visibility: hidden;
+    }
+
+    .flip-face-back {
+        transform: rotateY(180deg);
+    }
+}
+
+@keyframes dialog-in {
+    from {
+        opacity: 0;
+        transform: translateY(0.75rem);
+    }
+}

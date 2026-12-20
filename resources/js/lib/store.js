@@ -2,9 +2,10 @@
 
 export const state = {
     media: [],
+    genres: [],
     user: null,
     editingId: null,
-    filter: { search: '', type: null, genre: null },
+    filter: { search: '', type: null, genre: null, page: 1 },
 };
 
 const listeners = new Map();
@@ -28,8 +29,19 @@ export function setMedia(media) {
     emit('media:changed', media);
 }
 
+export function setGenres(genres) {
+    state.genres = genres;
+    emit('genres:changed', genres);
+}
+
+/** Mengubah filter selalu kembali ke halaman pertama, kecuali `page` ikut diberikan. */
 export function setFilter(patch) {
-    state.filter = { ...state.filter, ...patch };
+    state.filter = { ...state.filter, page: 1, ...patch };
+}
+
+export function hasActiveFilter() {
+    const { search, type, genre } = state.filter;
+    return Boolean(search || type || genre);
 }
 
 export function isCreator() {

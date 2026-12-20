@@ -1,58 +1,129 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# FlipPlay
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Platform hiburan digital (anime, movie, series) — API Laravel + frontend Blade/Tailwind yang dikonsumsi lewat JWT.
 
-## About Laravel
+Dokumen ini menjelaskan cara menjalankan project dari nol, akun demo, dan struktur kode.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Lapisan | Teknologi |
+|---|---|
+| Backend | Laravel 13, PHP 8.5 |
+| Auth | JWT HS256 (`firebase/php-jwt`), guard `auth:api`, middleware `role:<role>` |
+| Database | SQLite (default) atau MySQL |
+| Frontend | Blade + Vite + Tailwind CSS v4, JavaScript modul (tanpa framework) |
+| Upload | Laravel Filesystem `public` disk (`storage/app/public`) |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Menjalankan Project
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Prasyarat: PHP 8.5+, Composer, Node.js 20+.
 
 ```bash
-composer require laravel/boost --dev
+# 1. Dependensi & konfigurasi awal (membuat .env, key, migrasi, storage link, build asset)
+composer run setup
 
-php artisan boost:install
+# 2. Isi database dengan data contoh + akun demo (cover diunduh, butuh internet)
+php artisan db:seed
+
+# 3. Jalankan server Laravel dan Vite sekaligus
+composer run dev
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+`composer run dev` menjalankan `php artisan dev` (server, queue listener, dan Vite). Buka <http://localhost:8000>.
 
-## Contributing
+Tanpa `composer run dev`, jalankan terpisah:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+php artisan serve          # http://localhost:8000
+npm run dev                # Vite dev server + HMR
+```
 
-## Code of Conduct
+Untuk build produksi aset: `npm run build`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+File upload disajikan lewat `public/storage`. `composer run setup` sudah membuat link-nya; bila setup dilakukan manual atau gambar 404, jalankan:
 
-## Security Vulnerabilities
+```bash
+php artisan storage:link
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Konfigurasi `.env`
 
-## License
+| Variabel | Default | Keterangan |
+|---|---|---|
+| `APP_URL` | `http://localhost:8000` | Dipakai untuk URL file publik (`/storage/...`) |
+| `DB_CONNECTION` | `sqlite` | `sqlite` atau `mysql` |
+| `DB_DATABASE` | — | Nama database untuk MySQL |
+| `JWT_SECRET` | `APP_KEY` | Secret penandatangan token |
+| `JWT_TTL` | `60` | Umur token (menit) |
+| `JWT_ALGO` | `HS256` | Algoritma JWT |
+| `VITE_API_BASE` | `/api` | Base URL API yang dipakai frontend |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Ganti `DB_CONNECTION=mysql` bila memakai MySQL, lalu jalankan `php artisan migrate --seed`.
+
+## Akun Demo
+
+Dibuat oleh `php artisan db:seed` (password semuanya `password`).
+
+| Nama | Email | Role | Akses |
+|---|---|---|---|
+| Ayub | `ayub@flipplay.test` | `user` | Katalog, koleksi pribadi |
+| Creator Studio | `creator@flipplay.test` | `creator` | Katalog + Creator Studio |
+
+Registrasi baru selalu mendapat role `user` (role tidak bisa dikirim dari request).
+
+## Alur Halaman
+
+| Route | Halaman | Guard |
+|---|---|---|
+| `/` | Katalog media + modal detail | publik |
+| `/login` | Form login | publik; pengguna yang sudah login dialihkan ke `/`, kecuali role `user` yang datang dari `/studio` |
+| `/register` | Form registrasi | publik |
+| `/collection` | Koleksi media milik user yang login. Dibuka dari menu profil di navbar | butuh sesi; tanpa login dialihkan ke `/login` |
+| `/studio` | Halaman creator: profil, pencarian, dan CRUD + upload media. Dibuka dari menu profil di navbar | butuh sesi **dan** role `creator`; selain itu dialihkan ke `/login` |
+
+Perilaku sesi:
+
+- Token JWT dan objek user disimpan di `localStorage` (`flipplay_token`, `flipplay_user`).
+- Setiap request ke API menyertakan `Authorization: Bearer <token>`.
+- Respons 401 pada request terproteksi menghapus sesi lokal, menampilkan pesan "Sesi Anda telah berakhir", lalu membuka `/login`.
+- Logout memanggil `POST /api/auth/logout` (token di-revoke di server), lalu menghapus sesi lokal.
+
+## Struktur Frontend
+
+```
+resources/
+├── css/app.css                  Tailwind v4 entry
+├── js/
+│   ├── app.js                   entry: pilih modul sesuai data-page halaman
+│   ├── api/                     kontrak endpoint (auth, media, collection)
+│   ├── controllers/             alur data: auth, katalog, detail, koleksi, studio
+│   ├── lib/                     config, http (ApiError), navigation, session, store, dom
+│   └── views/                   render markup, toast, modal
+└── views/flipplay/
+    ├── layout.blade.php         layout bersama
+    ├── index.blade.php          halaman katalog
+    ├── auth/login.blade.php     halaman login
+    ├── auth/register.blade.php  halaman register
+    ├── collection.blade.php     halaman koleksi user
+    ├── studio.blade.php         halaman Creator Studio
+    └── partials/                navbar, hero, media, contact, footer, pagination, modal (detail, form media, konfirmasi), toast
+```
+
+## Dokumentasi API
+
+- [`docs/api.md`](docs/api.md) — daftar endpoint (method, auth, role, deskripsi).
+- [`docs/flipplay.postman_collection.json`](docs/flipplay.postman_collection.json) — import ke Postman, variabel `base_url` default `http://localhost:8000/api`.
+
+## Testing
+
+```bash
+php artisan test --compact          # seluruh suite
+php artisan test --filter=MediaEndpointTest
+```
+
+## Catatan Implementasi
+
+- Upload thumbnail memakai `FormData` (`multipart/form-data`). Update memakai `POST` + `_method=PUT` karena PHP hanya mengisi `$_FILES` pada `POST`.
+- Error validasi Laravel (`errors`) dipetakan ke pesan per field lewat atribut `data-field-error`.
+- Filter katalog (`search`, `type`, `genre`) dikirim ke API, bukan difilter di client, dan disimpan di URL (mis. `/?type=anime`).
+- `GET /api/media/genres` mengisi pilihan genre, sehingga filter tetap utuh walau halaman katalog dipaginasi.

@@ -1,85 +1,117 @@
-/** Bagian katalog: grid poster, pencarian, dan pill filter. */
+/** Bagian katalog: grid poster, pencarian, filter jenis dan genre. */
 
 import { TYPE_LABEL } from '../lib/config.js';
 import { el, escapeHtml, placeholderIcon } from '../lib/dom.js';
-import { emit, on, setFilter, state } from '../lib/store.js';
+import { emit, hasActiveFilter, setFilter, state } from '../lib/store.js';
+import { bindPagination, disablePagination } from './pagination.js';
 
 export function renderGrid() {
     const grid = el('media-grid');
-    const items = state.media.filter(matchFilter);
 
-    if (items.length === 0) {
-        grid.innerHTML = '<p class="col-span-full py-10 text-center text-neutral-400">Tidak ada media yang ditemukan.</p>';
+    if (state.media.length === 0) {
+        grid.innerHTML = `
+            <div class="col-span-full py-16 text-center">
+                <p class="text-lg font-semibold">Tidak ada judul yang cocok</p>
+                <p class="mt-1 text-sm text-neutral-300">${hasActiveFilter() ? 'Coba kata kunci lain atau hapus filternya.' : 'Katalog masih kosong.'}</p>
+            </div>
+        `;
         return;
     }
 
-    grid.innerHTML = items.map(cardTemplate).join('');
+    grid.innerHTML = state.media.map(cardTemplate).join('');
 }
 
-function cardTemplate(item) {
+/** Kartu berupa tombol agar bisa dibuka lewat keyboard. */
+export function cardTemplate(item) {
     const thumb = item.thumbnail_url
-        ? `<img src="${escapeHtml(item.thumbnail_url)}" alt="${escapeHtml(item.title)}" class="h-full w-full object-cover transition duration-300 group-hover:scale-105 group-hover:brightness-75">`
-        : `<div class="flex h-full w-full items-center justify-center bg-neutral-800 transition duration-300 group-hover:scale-105 group-hover:brightness-75">${placeholderIcon()}</div>`;
+        ? `<img src="${escapeHtml(item.thumbnail_url)}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition duration-300 group-hover:scale-105">`
+        : `<span class="flex h-full w-full items-center justify-center">${placeholderIcon()}</span>`;
 
     return `
-        <article class="group cursor-pointer" data-detail="${item.id}">
-            <div class="aspect-[2/3] overflow-hidden rounded-lg bg-neutral-800">${thumb}</div>
-            <div class="mt-2 space-y-1">
-                <h3 class="truncate text-sm font-medium">${escapeHtml(item.title)}</h3>
-                <p class="truncate text-xs text-neutral-400">${escapeHtml(item.genre)}</p>
-                <span class="inline-block rounded-full bg-orange-500/15 px-2 py-0.5 text-[11px] font-medium text-orange-400">${TYPE_LABEL[item.type] || item.type}</span>
-            </div>
-        </article>
+        <button type="button" class="group block w-full min-w-0 rounded-lg text-left" data-detail="${item.id}">
+            <span class="block aspect-[2/3] overflow-hidden rounded-lg bg-neutral-800">${thumb}</span>
+            <span class="mt-2.5 line-clamp-2 text-sm font-semibold leading-snug transition-colors group-hover:text-orange-400">${escapeHtml(item.title)}</span>
+            <span class="mt-0.5 block truncate text-sm text-neutral-400">${TYPE_LABEL[item.type] || escapeHtml(item.type)} &middot; ${escapeHtml(item.genre)}</span>
+        </button>
     `;
 }
 
-function matchFilter(item) {
-    const query = state.filter.search.trim().toLowerCase();
-    const matchesSearch = !query || item.title.toLowerCase().includes(query);
-    const matchesType = !state.filter.type || item.type === state.filter.type;
-    const matchesGenre = !state.filter.genre || item.genre === state.filter.genre;
-    return matchesSearch && matchesType && matchesGenre;
+/** Kerangka kartu selama data pertama dimuat. */
+export function skeletonCards(count = 10) {
+    return `
+        <div aria-hidden="true">
+            <div class="skeleton aspect-[2/3]"></div>
+            <div class="skeleton mt-3 h-4 w-4/5"></div>
+            <div class="skeleton mt-2 h-3.5 w-1/2"></div>
+        </div>
+    `.repeat(count);
 }
 
-export function renderTypePills() {
+/** Samakan kontrol filter, navbar, dan tombol hapus dengan state. */
+export function renderFilters() {
+    const { search, type, genre } = state.filter;
+
+    if (el('search-input').value.trim() !== search) el('search-input').value = search;
+
     document.querySelectorAll('#type-pills [data-type]').forEach((pill) => {
-        const active = state.filter.type === pill.dataset.type;
-        pill.classList.toggle('bg-orange-500', active);
-        pill.classList.toggle('text-white', active);
-        pill.classList.toggle('border-orange-500', active);
+        pill.setAttribute('aria-pressed', String((type ?? '') === pill.dataset.type));
     });
-}
 
-export function renderGenrePills() {
-    const container = el('genre-pills');
-    const genres = [...new Set(state.media.map((item) => item.genre).filter(Boolean))].sort();
+    const genres = genre && !state.genres.includes(genre) ? [genre, ...state.genres] : state.genres;
+    el('genre-filter').innerHTML = `
+        <option value="">Semua genre</option>
+        ${genres.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('')}
+    `;
+    el('genre-filter').value = genre ?? '';
 
-    container.innerHTML = genres.map((genre) => `
-        <button type="button" data-genre="${escapeHtml(genre)}" class="rounded-full border border-neutral-600 px-4 py-2 text-sm text-neutral-200 transition hover:bg-neutral-700">${escapeHtml(genre)}</button>
-    `).join('');
-
-    container.querySelectorAll('[data-genre]').forEach((pill) => {
-        const active = state.filter.genre === pill.dataset.genre;
-        pill.classList.toggle('bg-orange-500', active);
-        pill.classList.toggle('text-white', active);
-        pill.classList.toggle('border-orange-500', active);
+    document.querySelectorAll('.nav-link[data-nav]').forEach((link) => {
+        if (link.dataset.nav === (type ?? 'home')) {
+            link.setAttribute('aria-current', 'true');
+        } else {
+            link.removeAttribute('aria-current');
+        }
     });
+
+    el('reset-filter').classList.toggle('hidden', !hasActiveFilter());
 }
 
 export function renderCatalog() {
-    renderTypePills();
-    renderGenrePills();
+    renderFilters();
     renderGrid();
 }
 
-export function resetFilters() {
-    setFilter({ search: '', type: null, genre: null });
-    el('search-input').value = '';
-    renderCatalog();
+/** @param {number} total */
+export function renderCatalogTotal(total) {
+    el('catalog-total').textContent = `${total} judul`;
 }
 
 export function setLoading(isLoading) {
-    el('loading').classList.toggle('hidden', !isLoading);
+    const grid = el('media-grid');
+    const hasCards = grid.querySelector('[data-detail]') !== null;
+
+    grid.setAttribute('aria-busy', String(isLoading));
+    grid.classList.toggle('opacity-50', isLoading && hasCards);
+
+    if (isLoading && !hasCards) grid.innerHTML = skeletonCards();
+    if (isLoading) disablePagination('catalog');
+}
+
+export function setCatalogError(message) {
+    el('error-message').textContent = message ?? '';
+    el('catalog-error').classList.toggle('hidden', !message);
+
+    // Kerangka tidak boleh terus berdenyut bila data gagal dimuat.
+    if (message && !el('media-grid').querySelector('[data-detail]')) el('media-grid').innerHTML = '';
+}
+
+export function scrollToCatalog() {
+    el('media').scrollIntoView();
+}
+
+function applyFilter(patch) {
+    setFilter(patch);
+    renderFilters();
+    emit('catalog:reload');
 }
 
 export function bindCatalog() {
@@ -91,40 +123,47 @@ export function bindCatalog() {
 
     let searchTimer = null;
     el('search-input').addEventListener('input', (event) => {
+        const search = event.target.value.trim();
+
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(() => {
-            setFilter({ search: event.target.value });
-            renderGrid();
-        }, 300);
+        searchTimer = setTimeout(() => applyFilter({ search }), 300);
     });
 
-    document.querySelectorAll('#type-pills [data-type]').forEach((pill) => {
-        pill.addEventListener('click', () => {
-            setFilter({ type: state.filter.type === pill.dataset.type ? null : pill.dataset.type });
-            renderTypePills();
-            renderGrid();
-        });
+    el('type-pills').addEventListener('click', (event) => {
+        const pill = event.target.closest('[data-type]');
+        if (pill) applyFilter({ type: pill.dataset.type || null });
     });
 
-    el('genre-pills').addEventListener('click', (event) => {
-        const pill = event.target.closest('[data-genre]');
-        if (!pill) return;
-        setFilter({ genre: state.filter.genre === pill.dataset.genre ? null : pill.dataset.genre });
-        renderGenrePills();
-        renderGrid();
+    el('genre-filter').addEventListener('change', (event) => applyFilter({ genre: event.target.value || null }));
+
+    el('reset-filter').addEventListener('click', () => {
+        clearTimeout(searchTimer);
+        el('search-input').value = '';
+        applyFilter({ search: '', type: null, genre: null });
+        el('search-input').focus({ preventScroll: true });
     });
 
-    el('reset-filter').addEventListener('click', resetFilters);
+    el('catalog-retry').addEventListener('click', () => emit('catalog:reload'));
 
+    // Di beranda, tautan navbar cukup mengganti filter tanpa memuat ulang halaman.
     document.querySelectorAll('[data-nav]').forEach((link) => {
-        link.addEventListener('click', () => {
-            el('mobile-menu').classList.add('hidden');
-            const type = link.dataset.nav;
-            setFilter({ search: '', type: type === 'home' ? null : type, genre: null });
-            el('search-input').value = '';
-            renderCatalog();
+        link.addEventListener('click', (event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+            event.preventDefault();
+            clearTimeout(searchTimer);
+
+            const isHome = link.dataset.nav === 'home';
+            applyFilter({ search: '', type: isHome ? null : link.dataset.nav, genre: null });
+
+            if (isHome) {
+                window.scrollTo({ top: 0 });
+            } else {
+                scrollToCatalog();
+            }
         });
     });
 
-    on('media:changed', renderCatalog);
+    bindPagination('catalog');
+    renderFilters();
 }

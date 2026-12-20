@@ -43,8 +43,20 @@ class StoreMediaRequest extends FormRequest
     {
         return [
             'title.required' => 'Judul media wajib diisi.',
+            'title.max' => 'Judul media maksimal 255 karakter.',
             'title.unique' => 'Judul media sudah terdaftar.',
+            'type.required' => 'Jenis media wajib diisi.',
             'type.in' => 'Jenis media harus salah satu dari: anime, movie, series.',
+            'genre.required' => 'Genre wajib diisi.',
+            'genre.max' => 'Genre maksimal 100 karakter.',
+            'studio.max' => 'Nama studio maksimal 255 karakter.',
+            'total_episodes.integer' => 'Total episode harus berupa bilangan bulat.',
+            'total_episodes.min' => 'Total episode minimal 1.',
+            'total_episodes.max' => 'Total episode maksimal 10000.',
+            'thumbnail.image' => 'Thumbnail harus berupa gambar.',
+            'thumbnail.mimes' => 'Thumbnail harus berformat jpeg, png, jpg, atau webp.',
+            'thumbnail.max' => 'Ukuran thumbnail maksimal 2 MB.',
+            'thumbnail.uploaded' => 'Thumbnail gagal diunggah. Pastikan ukurannya maksimal 2 MB.',
         ];
     }
 }
